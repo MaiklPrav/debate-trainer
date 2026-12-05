@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#F7F5ED">
+<meta name="description" content="Интерактивный тренажёр «Дебаты с ИИ» по ПМ 3 / РО 3.7: диагностика и обслуживание бытовой радиоэлектронной аппаратуры — логика, факты, контраргументы.">
+<title>Дебаты с ИИ — ПМ 3 · РО 3.7 · Обслуживание БРЭА</title>
+<style>
+  /* =====================================================================
+     ПЕРЕМЕННЫЕ
+     ===================================================================== */
+  :root{
+    --bg:#F7F5ED;
+    --card:#FFFFFF;
+    --ink:#1F2937;
+    --ink-2:#4B5563;
+    --muted:#8A8577;
+    --line:#E7E0D0;
+    --teal:#4FB3A6;
+    --teal-dark:#2F8E83;
+    --amber:#EAB464;
+    --coral:#E0705A;
+
+    --ok:#2E9468;
+    --ok-bg:#E8F5EE;
+    --warn:#A96C15;
+    --warn-bg:#FDF3E2;
+
+    --r-xl:22px;
+    --r-lg:16px;
+    --r-md:12px;
+    --r-sm:8px;
+
+    --sh:0 1px 2px rgba(31,41,55,.05), 0 12px 32px rgba(31,41,55,.07);
+    --sh-sm:0 1px 2px rgba(31,41,55,.07);
+    --sh-btn:0 6px 16px rgba(31,41,55,.18);
+
+    --tap:52px;
+    --ease:cubic-bezier(.22,.61,.36,1);
+  }
+
+  /* =====================================================================
+     БАЗА
+     ===================================================================== */
+  *,*::before,*::after{box-sizing:border-box}
+  [hidden]{display:none !important}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:Inter,Roboto,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+    font-size:16px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  /* фон: точечный паттерн + мягкие цветовые пятна */
+  body::before{
+    content:"";
+    position:fixed;
+    inset:0;
+    z-index:-1;
+    pointer-events:none;
+    background-image:
+      radial-gradient(circle at 92% -8%, rgba(234,180,100,.20), transparent 45%),
+      radial-gradient(circle at -10% 106%, rgba(79,179,166,.16), transparent 46%),
+      radial-gradient(rgba(31,41,55,.055) 1px, transparent 1px);
+    background-size:auto, auto, 18px 18px;
+  }
+  p{margin:0}
+  img{display:block;max-width:100%;height:auto}
+  button{font:inherit;color:inherit}
+
+  /* =====================================================================
+     КАРКАС
+     ===================================================================== */
+  .app{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    width:100%;
+    max-width:800px;
+    min-height:100vh;
+    min-height:100svh;
+    margin:0 auto;
+    padding:16px 16px 20px;
+  }
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    padding:2px 2px 0;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    font-weight:650;
+    letter-spacing:-.01em;
+  }
+  .brand svg{flex:0 0 auto}
+  .progress{display:flex;gap:5px}
+  .progress__seg{
+    width:15px;height:6px;border-radius:99px;
+    background:var(--line);
+    transition:background .45s var(--ease);
+  }
+  main{flex:1;display:flex;flex-direction:column}
+  .foot{
+    margin-top:auto;
+    padding-top:8px;
+    text-align:center;
+    font-size:12px;
+    color:var(--muted);
+  }
+
+  /* =====================================================================
+     ЭКРАНЫ И АНИМАЦИИ
+     ===================================================================== */
+  .screen[hidden]{display:none}
+  .screen:not([hidden]){animation:rise .38s var(--ease) both}
+  .screen{display:flex;flex-direction:column;gap:16px;flex:1}
+
+  @keyframes rise{
+    from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+  @keyframes imgIn{
+    from{opacity:0;transform:scale(.985)}
+    to{opacity:1;transform:scale(1)}
+  }
+  @keyframes bubbleIn{
+    from{opacity:0;transform:translateY(6px)}
+    to{opacity:1;transform:translateY(0)}
+  }
+
+  /* =====================================================================
+     КНОПКИ
+     ===================================================================== */
+  .actions{display:flex;flex-direction:column}
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    width:100%;
+    min-height:var(--tap);
+    padding:0 22px;
+    border:0;
+    border-radius:var(--r-md);
+    font-size:16px;
+    font-weight:650;
+    letter-spacing:-.01em;
+    cursor:pointer;
+    transition:transform .18s var(--ease), box-shadow .18s var(--ease),
+               background-color .18s var(--ease), opacity .18s var(--ease);
+    -webkit-tap-highlight-color:transparent;
+  }
+  .btn:focus-visible{outline:3px solid rgba(79,179,166,.55);outline-offset:3px}
+  .btn--dark{background:var(--ink);color:#fff;box-shadow:var(--sh-btn)}
+  .btn--teal{background:var(--teal);color:#0C2B27;box-shadow:0 6px 16px rgba(79,179,166,.32)}
+  .btn--ghost{
+    background:transparent;
+    color:var(--ink);
+    border:1.5px solid var(--line);
+  }
+  .btn--dark:hover:not(:disabled),
+  .btn--teal:hover:not(:disabled){transform:translateY(-2px)}
+  .btn--dark:hover:not(:disabled){box-shadow:0 12px 24px rgba(31,41,55,.24)}
+  .btn--teal:hover:not(:disabled){box-shadow:0 12px 24px rgba(79,179,166,.38)}
+  .btn--ghost:hover:not(:disabled){background:rgba(31,41,55,.04);transform:translateY(-2px)}
+  .btn:active:not(:disabled){transform:translateY(0)}
+  .btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none;transform:none}
+
+  /* =====================================================================
+     УВЕЛИЧЕНИЕ СХЕМЫ
+     ===================================================================== */
+  .zoom{
+    position:fixed;
+    inset:0;
+    z-index:80;
+    display:none;
+    place-items:center;
+    padding:16px;
+    background:rgba(23,32,48,.88);
+  }
+  .zoom.is-open{display:grid}
+  .zoom img{
+    width:auto;
+    max-width:min(1180px,98vw);
+    max-height:88vh;
+    border-radius:14px;
+    box-shadow:0 24px 70px rgba(0,0,0,.4);
+  }
+  .zoom__close{
+    position:absolute;
+    top:14px;right:14px;
+    width:46px;height:46px;
+    border:0;border-radius:50%;
+    background:rgba(255,255,255,.94);
+    color:var(--ink);
+    font-size:17px;
+    cursor:pointer;
+    box-shadow:0 6px 18px rgba(0,0,0,.25);
+  }
+
+  /* =====================================================================
+     СТАРТОВЫЙ ЭКРАН
+     ===================================================================== */
+  .hero{padding:8px 2px 0}
+  .kicker{
+    font-size:12.5px;
+    font-weight:650;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--teal-dark);
+  }
+  h1{
+    margin:12px 0 14px;
+    font-size:clamp(27px,7.2vw,44px);
+    line-height:1.08;
+    letter-spacing:-.03em;
+    font-weight:750;
+  }
+  .lead{
+    max-width:56ch;
+    font-size:17px;
+    color:var(--ink-2);
+  }
+  .aspects{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin:22px 0 4px;
+    padding:0;
+    list-style:none;
+  }
+  .aspects li{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:14px 16px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--r-lg);
+    box-shadow:var(--sh-sm);
+  }
+  .aspects .dot{
+    flex:0 0 auto;
+    width:10px;height:10px;border-radius:50%;
+    background:var(--dot,var(--teal));
+    box-shadow:0 0 0 4px color-mix(in srgb,var(--dot,var(--teal)) 18%,transparent);
+  }
+  .aspects .name{font-weight:650}
+  .aspects .what{margin-left:auto;font-size:13.5px;color:var(--muted);text-align:right}
+
+  /* =====================================================================
+     ЭКРАН ДЕБАТОВ
+     ===================================================================== */
+  .roundhead{display:flex;flex-direction:column;gap:7px;padding:2px}
+  .roundhead__row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .roundhead__topic{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+    color:var(--ink-2);
+  }
+  .roundhead__topic::before{
+    content:"";
+    width:14px;height:2px;border-radius:2px;
+    background:var(--chip-fg,var(--teal));
+    opacity:.65;
+  }
+  .roundhead__count{
+    font-size:13px;
+    font-weight:650;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:6px 12px;
+    border-radius:99px;
+    font-size:13px;
+    font-weight:650;
+    color:var(--chip-fg,var(--teal-dark));
+    background:var(--chip-bg,rgba(79,179,166,.14));
+  }
+  .chip::before{
+    content:"";
+    width:6px;height:6px;border-radius:50%;
+    background:currentColor;
+  }
+
+  .msg{display:flex;gap:12px;animation:bubbleIn .45s var(--ease) both}
+  .avatar{
+    flex:0 0 auto;
+    display:grid;
+    place-items:center;
+    width:44px;height:44px;
+    border-radius:50%;
+    background:linear-gradient(145deg,#22304A,#4FB3A6);
+    color:#fff;
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:.06em;
+    box-shadow:var(--sh-sm);
+  }
+  .bubble{
+    min-width:0;
+    padding:14px 16px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:4px var(--r-lg) var(--r-lg) var(--r-lg);
+    box-shadow:var(--sh);
+  }
+  .bubble__name{
+    margin-bottom:6px;
+    font-size:12.5px;
+    font-weight:650;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .bubble__text{font-size:16.5px;line-height:1.55}
+
+  .panel{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    padding:20px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--r-xl);
+    box-shadow:var(--sh);
+  }
+  .field-label{
+    font-size:13px;
+    font-weight:650;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  textarea{
+    display:block;
+    width:100%;
+    min-height:132px;
+    padding:14px 16px;
+    font-family:inherit;
+    font-size:16px;
+    line-height:1.55;
+    color:var(--ink);
+    background:#FCFBF7;
+    border:1.5px solid var(--line);
+    border-radius:var(--r-md);
+    resize:vertical;
+    transition:border-color .2s var(--ease), box-shadow .2s var(--ease), background-color .2s;
+  }
+  textarea::placeholder{color:#A8A294}
+  textarea:hover{border-color:#DCD3BF}
+  textarea:focus{
+    outline:none;
+    background:#fff;
+    border-color:var(--teal);
+    box-shadow:0 0 0 4px rgba(79,179,166,.16);
+  }
+  .answer__meta{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+    font-size:12.5px;
+    color:var(--muted);
+  }
+  .answer__note{
+    margin-top:-6px;
+    font-size:12.5px;
+    line-height:1.4;
+    color:var(--muted);
+  }
+  .keyhint{display:none}
+  .feedback{display:flex;flex-direction:column;gap:16px;animation:rise .4s var(--ease) both}
+  .feedback[hidden]{display:none}
+
+  /* схема узла в раунде */
+  .scheme{
+    margin:0;
+    overflow:hidden;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--r-lg);
+    box-shadow:var(--sh-sm);
+  }
+  .scheme[hidden]{display:none}
+  .scheme__head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:10px 16px 8px;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .scheme__zoom{
+    min-height:36px;
+    padding:0 2px;
+    border:0;
+    background:none;
+    color:var(--teal-dark);
+    font:inherit;
+    font-size:12px;
+    letter-spacing:.06em;
+    cursor:pointer;
+    transition:opacity .18s var(--ease);
+  }
+  .scheme__zoom:hover{opacity:.7}
+  .scheme__zoom:focus-visible{outline:3px solid rgba(79,179,166,.5);outline-offset:2px;border-radius:6px}
+  .scheme img{
+    display:block;
+    width:100%;
+    height:auto;
+    background:#FBFAF5;
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+  }
+  .scheme__cap{
+    padding:12px 16px 14px;
+    font-size:13.5px;
+    line-height:1.45;
+    color:var(--ink-2);
+  }
+
+  .status{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:14px 16px;
+    border-radius:var(--r-lg);
+    font-weight:700;
+    font-size:16.5px;
+  }
+  .status svg{flex:0 0 auto}
+  .status__icon{display:inline-flex;flex:0 0 auto}
+  .status--ok{background:var(--ok-bg);color:var(--ok);border:1px solid rgba(46,148,104,.22)}
+  .status--warn{background:var(--warn-bg);color:var(--warn);border:1px solid rgba(234,180,100,.55)}
+
+  .figure{
+    margin:0 auto;
+    width:100%;
+    max-width:560px;
+    overflow:hidden;
+    border-radius:var(--r-lg);
+    border:1px solid var(--line);
+    box-shadow:var(--sh-sm);
+    animation:imgIn .5s var(--ease) both;
+  }
+  .figure img{width:100%;height:auto}
+
+  .explain{
+    padding:14px 16px;
+    background:#FCFBF6;
+    border:1px solid var(--line);
+    border-radius:var(--r-md);
+    color:var(--ink-2);
+    font-size:15.5px;
+  }
+  .explain__more{
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px dashed var(--line);
+    font-size:13px;
+    line-height:1.45;
+    color:var(--muted);
+  }
+  .hintbox{
+    padding:14px 16px;
+    background:var(--warn-bg);
+    border:1px dashed rgba(202,150,70,.55);
+    border-radius:var(--r-md);
+    color:#6B4A12;
+    font-size:15.5px;
+  }
+  .hintbox__label{
+    display:block;
+    margin-bottom:4px;
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    color:var(--warn);
+  }
+
+  /* =====================================================================
+     ЭКРАН ИТОГОВ
+     ===================================================================== */
+  .finish{display:flex;flex-direction:column;gap:6px;padding:12px 2px 0}
+  .score{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    margin:6px 0 0;
+  }
+  .score__value{
+    font-size:clamp(52px,15vw,72px);
+    font-weight:800;
+    letter-spacing:-.04em;
+    line-height:1;
+  }
+  .score__of{font-size:20px;font-weight:650;color:var(--muted)}
+  .score__cap{font-size:15px;color:var(--ink-2)}
+  .metrics{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin:18px 0 6px;
+  }
+  .metric{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:9px 14px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:99px;
+    font-size:13.5px;
+    color:var(--ink-2);
+  }
+  .metric b{color:var(--ink)}
+  .metric .dot{width:8px;height:8px;border-radius:50%;background:var(--dot,var(--teal))}
+
+  /* =====================================================================
+     ПЛАНШЕТ / ПК
+     ===================================================================== */
+  @media (min-width:768px){
+    .app{padding:32px 24px 28px;gap:20px}
+    .panel{padding:32px}
+    .actions{flex-direction:row;justify-content:flex-end}
+    .btn{width:auto;min-width:220px;padding:0 26px}
+    h1{font-size:46px}
+    .lead{font-size:18px}
+    .bubble__text{font-size:17px}
+    textarea{min-height:150px}
+    .keyhint{display:inline}
+    .scheme{max-width:580px;margin:0 auto}
+    .foot{text-align:left;padding-left:4px}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <circle cx="4" cy="11" r="2.6" fill="#4FB3A6"/>
+        <circle cx="11" cy="11" r="2.6" fill="#EAB464"/>
+        <circle cx="18" cy="11" r="2.6" fill="#E0705A"/>
+      </svg>
+      <span>Дебаты с ИИ</span>
+    </div>
+    <div class="progress" id="progress" aria-hidden="true"></div>
+  </header>
+
+  <main>
+
+    <!-- ================= СТАРТ ================= -->
+    <section class="screen" id="screen-start">
+      <div class="hero">
+        <p class="kicker">ПМ 3 · РО 3.7 · обслуживание БРЭА</p>
+        <h1>Дебаты с ИИ&#8209;оппонентом</h1>
+        <p class="lead">
+          Десять раундов — по одному на каждую тему модуля: от элементной базы и техники
+          безопасности до профилактики, пайки и оформления акта. Ответ — одно предложение
+          своими словами.
+        </p>
+      </div>
+
+      <ul class="aspects">
+        <li style="--dot:#4FB3A6">
+          <span class="dot"></span>
+          <span class="name">Логика</span>
+          <span class="what">что следует из измерения</span>
+        </li>
+        <li style="--dot:#EAB464">
+          <span class="dot"></span>
+          <span class="name">Факты</span>
+          <span class="what">мануал, а не форум</span>
+        </li>
+        <li style="--dot:#E0705A">
+          <span class="dot"></span>
+          <span class="name">Контраргументы</span>
+          <span class="what">слышу другую версию</span>
+        </li>
+      </ul>
+
+      <div class="actions">
+        <button class="btn btn--dark" id="startBtn" type="button">Начать дебаты</button>
+      </div>
+    </section>
+
+    <!-- ================= ДЕБАТЫ ================= -->
+    <section class="screen" id="screen-debate" hidden>
+      <div class="roundhead">
+        <div class="roundhead__row">
+          <span class="roundhead__count" id="roundCount">Раунд 1 из 10</span>
+          <span class="chip" id="aspectChip">Логика</span>
+        </div>
+        <p class="roundhead__topic" id="roundTopic">РО 1 · Электрический контроль</p>
+      </div>
+
+      <div class="msg" id="opponentMsg">
+        <div class="avatar" aria-hidden="true">ИИ</div>
+        <div class="bubble">
+          <div class="bubble__name">ИИ-оппонент</div>
+          <p class="bubble__text" id="opponentText"></p>
+        </div>
+      </div>
+
+      <figure class="scheme" id="schemeBox" hidden>
+        <div class="scheme__head">
+          <span>Схема узла</span>
+          <button class="scheme__zoom" id="schemeZoom" type="button">Увеличить</button>
+        </div>
+        <img id="schemeImg" src="" alt="">
+        <figcaption class="scheme__cap" id="schemeCap"></figcaption>
+      </figure>
+
+      <div class="panel" id="answerZone">
+        <label class="field-label" for="answer">Ваш аргумент</label>
+        <p class="answer__note">Одно предложение своими словами: засчитывается мысль, а не дословная формулировка.</p>
+        <textarea id="answer" rows="5" maxlength="600"
+                  placeholder="Что не так с доводом оппонента?"></textarea>
+        <div class="answer__meta">
+          <span id="charCount">0 / 600</span>
+          <span class="keyhint">Enter — отправить, Shift + Enter — новая строка</span>
+        </div>
+        <div class="actions">
+          <button class="btn btn--teal" id="sendBtn" type="button" disabled>Отправить аргумент</button>
+        </div>
+      </div>
+
+      <div class="feedback" id="feedbackZone" hidden aria-live="polite">
+        <div class="status status--ok" id="statusBox">
+          <span class="status__icon" id="statusIcon" aria-hidden="true"></span>
+          <span id="statusText">Верно!</span>
+        </div>
+
+        <figure class="figure" id="feedbackFigure" hidden>
+          <img id="feedbackImg" src="" alt="">
+        </figure>
+
+        <div class="explain" id="explainBox" hidden>
+          <p id="explainText"></p>
+          <p class="explain__more" id="explainMore" hidden></p>
+        </div>
+
+        <div class="hintbox" id="hintBox" hidden>
+          <span class="hintbox__label">Подсказка</span>
+          <p id="hintText"></p>
+        </div>
+
+        <div class="actions">
+          <button class="btn btn--teal" id="nextBtn" type="button">Следующий раунд</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ИТОГИ ================= -->
+    <section class="screen" id="screen-finish" hidden>
+      <div class="finish">
+        <p class="kicker">Дебаты завершены</p>
+        <div class="score">
+          <span class="score__value" id="scoreValue">3</span>
+          <span class="score__of">/ <span id="scoreTotal">3</span></span>
+        </div>
+        <p class="score__cap">раундов пройдено</p>
+        <p class="score__cap" id="firstTryCap"></p>
+      </div>
+
+      <div class="metrics" id="metrics"></div>
+
+      <p class="lead">
+        Десять тем пройдены: от проверки деталей и безопасности до профилактики,
+        пайки и итогового протокола. Каждый раунд — один довод оппонента и ваш ответ.
+      </p>
+
+      <div class="actions">
+        <button class="btn btn--dark" id="restartBtn" type="button">Пройти заново</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="foot">ПМ 3 · РО 3.7 · работает офлайн, без внешних библиотек</footer>
+</div>
+
+<!-- увеличенная схема -->
+<div class="zoom" id="zoomBox" aria-hidden="true">
+  <img id="zoomImg" alt="">
+  <button class="zoom__close" id="zoomClose" type="button" aria-label="Закрыть схему">✕</button>
+</div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   1. ДАННЫЕ (встроены в файл — никаких fetch, никакого CORS)
+   ===================================================================== */
+const ROUNDS = [
+  {
+    round: 1,
+    aspect: "logic",
+    topic: "Тема 1.1 · Идентификация и проверка компонентов",
+    scheme: {
+      src: "images/schema-11.png",
+      alt: "Схема: резистор R5 с маркировкой 10 кОм и мультиметр с показанием 10,0 кОм",
+      caption: "Маркировка говорит о номинале, а не о том, что деталь цела. Что подтвердит исправность?",
+    },
+    opponentText:
+      "Резистор R5 промаркирован 10 кОм — значит он рабочий, проверять мультиметром не нужно.",
+    minCovered: 1,
+    concepts: [
+      { title: "нужно измерение", terms: ["измер", "замер", "мультиметр", "прозвон", "тестер"] },
+      { title: "маркировка не гарантирует", terms: [["маркировк", "не"], ["не", "гарантир"], ["не", "значит"]] },
+    ],
+    hint:
+      "Маркировка — это номинал, а не результат проверки: деталь может быть в обрыве или уйти от номинала. Исправность подтверждает измерение.",
+    successText:
+      "Верно: маркировка — паспортный номинал, а не результат проверки, исправность подтверждает измерение."
+  },
+  {
+    round: 2,
+    aspect: "facts",
+    topic: "Тема 1.2 · Техника безопасности при сетевом напряжении",
+    scheme: {
+      src: "images/schema-12.png",
+      alt: "Схема: конденсатор C1 под напряжением 285 В и параллельный разрядник R1",
+      caption: "C1 держит 285 В и после выключения. Чем проверяют и как снимают заряд?",
+    },
+    opponentText:
+      "Блок питания выключен — конденсаторы разрядились сами, можно сразу снимать плату и лезть щупами.",
+    minCovered: 1,
+    concepts: [
+      { title: "остаточный заряд", terms: [["остаточн", "заряд"], ["держ", "заряд"], ["опасн", "напряжен"]] },
+      { title: "измерить напряжение", terms: ["измер", "вольтметр", "мультиметр", "замер"] },
+      { title: "разрядить через резистор", terms: ["разрядн", "разрядит", "резистор"] },
+    ],
+    hint:
+      "Электролиты в первичной цепи держат сотни вольт и после выключения. Проверьте напряжение на C1 и разрядите его через резистор — только потом работайте.",
+    successText:
+      "Верно: остаточный заряд проверяют вольтметром и снимают разрядником, а не «на глаз»."
+  },
+  {
+    round: 3,
+    aspect: "arguments",
+    topic: "Тема 1.3 · ВАХ и осциллограммы в точках контроля",
+    scheme: {
+      src: "images/schema-13.png",
+      alt: "Схема: осциллограмма синусоиды с фоном 50 Гц, щуп и земля",
+      caption: "Такой же фон 50 Гц даёт наводка: длинный щуп и плохая земля. Что проверить до замены?",
+    },
+    opponentText:
+      "На выходе тракта синусоида с фоном 50 Гц — значит пробит фильтр питания, меняем электролиты.",
+    minCovered: 1,
+    concepts: [
+      { title: "наводка", terms: ["наводк", "помех", "экран"] },
+      { title: "земля и щуп", terms: ["земл", "щуп", "масс"] },
+      { title: "повторить на точке контроля", terms: [["повтор", "измер"], ["точк", "контрол"], "осциллограф"] },
+    ],
+    hint:
+      "Фон даёт и наводка: длинный щуп, плохая земля, близость трансформатора. Проверьте землю и точку контроля, повторите измерение.",
+    successText:
+      "Верно: прежде чем менять детали, исключают наводку — землю щупа, точку контроля и длину провода."
+  },
+  {
+    round: 4,
+    aspect: "logic",
+    topic: "Тема 2.1 · Ламповые, транзисторные и первых ИМС узлы",
+    scheme: {
+      src: "images/schema-21.png",
+      alt: "Схема: лампа с температурой 200 °C и транзистор с 60 °C",
+      caption: "200 °C для лампы и 60 °C для транзистора — у каждого своя норма. С чем сравнивать?",
+    },
+    opponentText:
+      "Лампа раскаляется до 200 °C — это перегрев, значит телевизор неисправен.",
+    minCovered: 1,
+    concepts: [
+      { title: "это рабочий режим", terms: [["рабоч", "режим"], ["рабоч", "температур"], "штатн"] },
+      { title: "паспорт и справочник", terms: ["паспорт", "справочник", "ту", "документац"] },
+      { title: "это не перегрев", terms: [["не", "перегрев"], ["не", "дефект"], ["не", "неисправ"]] },
+    ],
+    hint:
+      "Для лампы 200 °C — рабочий режим, а не дефект. Сравнивать надо с паспортным тепловым режимом конкретного прибора, а не с ощущениями.",
+    successText:
+      "Да: нагрев оценивают по паспорту и режиму, а у лампы и транзистора нормы разные."
+  },
+  {
+    round: 5,
+    aspect: "facts",
+    topic: "Тема 2.2 · Цепи питания и шины управления",
+    scheme: {
+      src: "images/schema-22.png",
+      alt: "Схема: блок питания, панель кнопок и контроллер, шины +5 В и +12 В",
+      caption: "Питание, шлейф, кнопки — и только потом контроллер. Что проверить первым?",
+    },
+    opponentText:
+      "Кнопки на панели не реагируют — значит сгорел контроллер, меняем плату управления.",
+    minCovered: 1,
+    concepts: [
+      { title: "питание и напряжения", terms: ["питани", "напряжен", "вольт"] },
+      { title: "шлейф и контакты", terms: ["шлейф", "контакт", "разъем"] },
+      { title: "проверить кнопки", terms: [["кнопк", "провер"], ["панел", "провер"]] },
+    ],
+    hint:
+      "Сначала проверяют дешёвое: напряжения +5 и +12 В, шлейф и сами кнопки. Контроллер — последняя версия, а не первая.",
+    successText:
+      "Верно: питание и шлейф проверяют до замены платы — чаще виноват контакт, а не микросхема."
+  },
+  {
+    round: 6,
+    aspect: "arguments",
+    topic: "Тема 2.3 · Целостность кабелей, шлейфов и разъёмов",
+    scheme: {
+      src: "images/schema-23.png",
+      alt: "Схема: коаксиальный кабель 75 Ом, генератор 1 МГц и осциллограф",
+      caption: "Прозвонка видит целостность, но не потери на 1 МГц и не окислы. Чем проверять?",
+    },
+    opponentText:
+      "Кабель прозванивается — значит он целый, дело точно не в нём.",
+    minCovered: 1,
+    concepts: [
+      { title: "волновое сопротивление", terms: ["волнов", "импеданс"] },
+      { title: "потери на частоте", terms: ["потер", "частот", "мгц", "генератор", "осциллограф"] },
+      { title: "окислы и контакты", terms: ["окисл", "контакт", "разъем"] },
+    ],
+    hint:
+      "Прозвонка проверяет только целостность. Волновое сопротивление, потери на 1 МГц и окислы в разъёме она не покажет — нужны генератор и осциллограф.",
+    successText:
+      "Верно: целостность и качество сигнала — разные проверки, на 1 МГц кабель смотрят генератором и осциллографом."
+  },
+  {
+    round: 7,
+    aspect: "logic",
+    topic: "Тема 3.1 · Чистка, смазка и юстировка",
+    scheme: {
+      src: "images/schema-31.png",
+      alt: "Схема: диск, линза, лазер и фотоприёмник оптического блока",
+      caption: "Чистая линза не отменяет юстировку и износ привода. Что проверять дальше?",
+    },
+    opponentText:
+      "Линзу протёрли — значит дело не в оптике, проблема в электронике.",
+    minCovered: 1,
+    concepts: [
+      { title: "юстировка и фокус", terms: ["юстиров", "фокус", "калибров"] },
+      { title: "механика и смазка", terms: ["смазк", "механик", "привод", "люфт"] },
+      { title: "износ", terms: ["износ", "выработк"] },
+    ],
+    hint:
+      "Чистая линза — не то же самое, что юстировка. Проверьте фокус, смазку и люфты привода: износ механики даёт те же сбои.",
+    successText:
+      "Верно: чистота не заменяет юстировку — фокус, смазка и люфты привода проверяются отдельно."
+  },
+  {
+    round: 8,
+    aspect: "facts",
+    topic: "Тема 3.2 · Восстановление пайки на крупных элементах",
+    scheme: {
+      src: "images/schema-32.png",
+      alt: "Схема: разрез пайки — нормальный шов и холодная пайка",
+      caption: "Блеск не гарантирует пропай: холодная пайка держит контакт, но не ток. Что проверять?",
+    },
+    opponentText:
+      "Пайка блестит — значит надёжная, проверять нечего.",
+    minCovered: 1,
+    concepts: [
+      { title: "прогрев", terms: ["прогрев", "температур", "фен", "паяльник"] },
+      { title: "холодная пайка", terms: [["холодн", "пайк"], ["холодн", "пая"]] },
+      { title: "сквозная пайка", terms: ["сквозн"] },
+      { title: "сопротивление и осмотр", terms: ["сопротивлен", "осмотр", "прозвон"] },
+    ],
+    hint:
+      "Блеск не гарантирует пропай: холодная пайка может держать контакт, но не ток. Проверьте прогрев, сквозную пайку и сопротивление соединения.",
+    successText:
+      "Верно: качество пайки проверяют прогревом, сквозной пайкой и сопротивлением, а не по блеску."
+  },
+  {
+    round: 9,
+    aspect: "arguments",
+    topic: "Тема 3.3 · Дефектные ведомости и акты",
+    scheme: {
+      src: "images/schema-33.png",
+      alt: "Схема: акт осмотра с отметками и дефектная ведомость",
+      caption: "В акт идут измеренные параметры и признаки износа, а не только «включается».",
+    },
+    opponentText:
+      "Аппарат включается — значит профилактика не нужна, в акте пишем «исправен».",
+    minCovered: 1,
+    concepts: [
+      { title: "регламент", terms: ["регламент", "планов", "график", "обслуживан"] },
+      { title: "признаки износа", terms: ["износ", "вздут", "высох", "электролит", "люфт"] },
+      { title: "обобщение", terms: ["обобщ", ["не", "все"]] },
+      { title: "контрпример", terms: ["контрпример"] },
+    ],
+    hint:
+      "Работоспособность не отменяет регламент: вздутые электролиты, высохшая смазка и люфты видны и на работающем аппарате. В акте фиксируют измерения и признаки износа.",
+    successText:
+      "Верно: «включается» не равно «обслуживать нечего» — есть регламент, измерения и признаки износа."
+  },
+  {
+    round: 10,
+    aspect: "logic",
+    topic: "Тема 3.4 · Итоговая комплексная работа",
+    scheme: {
+      src: "images/schema-34.png",
+      alt: "Схема: стенд с ЛАТР, аппаратом, приборами и протоколом",
+      caption: "«Включился» — не критерий приёмки. Чего ещё требует итоговая работа?",
+    },
+    opponentText:
+      "Стенд собрали, аппарат включился — значит работа сдана, отчёт можно не готовить.",
+    minCovered: 1,
+    concepts: [
+      { title: "измерения", terms: ["измер", "замер", "протокол"] },
+      { title: "проверка функций", terms: [["проверк", "функц"], ["функц", "провер"]] },
+      { title: "критерии приёмки", terms: ["критери", "приемк", "испытан"] },
+      { title: "отчёт", terms: ["отчет", "документ"] },
+    ],
+    hint:
+      "Включение — только первый пункт. Нужны измерения, проверка функций и протокол: что измерено, чем и с каким результатом.",
+    successText:
+      "Верно: приёмка — это измерения и протокол проверки функций, а не факт включения."
+  }
+];
+
+/* индикатор прогресса — по числу раундов */
+const progressEl = document.getElementById("progress");
+for (let i = 0; i < ROUNDS.length; i++) {
+  const seg = document.createElement("span");
+  seg.className = "progress__seg";
+  progressEl.appendChild(seg);
+}
+
+const ASPECTS = {
+  logic:     { label: "Логика",          color: "#4FB3A6", alt: "Логика: мультиметр и щупы на резисторе — что следует из измерения" },
+  facts:     { label: "Факты",           color: "#EAB464", alt: "Факты: разворот сервис-мануала и перечёркнутая карточка форума" },
+  arguments: { label: "Контраргументы",  color: "#E0705A", alt: "Контраргументы: две версии о плате и общий вывод" }
+};
+
+/* =====================================================================
+   2. СОСТОЯНИЕ И ССЫЛКИ НА DOM
+   ===================================================================== */
+const state = { index: 0, firstTry: [] };
+
+const el = {
+  screens: [...document.querySelectorAll(".screen")],
+  segs: [...document.querySelectorAll(".progress__seg")],
+  startBtn: document.getElementById("startBtn"),
+  restartBtn: document.getElementById("restartBtn"),
+
+  roundCount: document.getElementById("roundCount"),
+  topic: document.getElementById("roundTopic"),
+  chip: document.getElementById("aspectChip"),
+  opponentMsg: document.getElementById("opponentMsg"),
+  opponentText: document.getElementById("opponentText"),
+  scheme: document.getElementById("schemeBox"),
+  schemeImg: document.getElementById("schemeImg"),
+  schemeCap: document.getElementById("schemeCap"),
+
+  answerZone: document.getElementById("answerZone"),
+  answer: document.getElementById("answer"),
+  charCount: document.getElementById("charCount"),
+  sendBtn: document.getElementById("sendBtn"),
+
+  feedbackZone: document.getElementById("feedbackZone"),
+  statusBox: document.getElementById("statusBox"),
+  statusText: document.getElementById("statusText"),
+  statusIcon: document.getElementById("statusIcon"),
+  figure: document.getElementById("feedbackFigure"),
+  img: document.getElementById("feedbackImg"),
+  explainBox: document.getElementById("explainBox"),
+  explainText: document.getElementById("explainText"),
+  explainMore: document.getElementById("explainMore"),
+  hintBox: document.getElementById("hintBox"),
+  hintText: document.getElementById("hintText"),
+  nextBtn: document.getElementById("nextBtn"),
+
+  scoreValue: document.getElementById("scoreValue"),
+  metrics: document.getElementById("metrics"),
+
+  zoomBtn: document.getElementById("schemeZoom"),
+  zoomBox: document.getElementById("zoomBox"),
+  zoomImg: document.getElementById("zoomImg"),
+  zoomClose: document.getElementById("zoomClose")
+};
+
+/* =====================================================================
+   3. УТИЛИТЫ
+   ===================================================================== */
+const ICONS = {
+  ok: '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">' +
+      '<circle cx="11" cy="11" r="10" fill="currentColor" opacity=".14"/>' +
+      '<path d="M6.2 11.4l3.1 3.1 6.4-6.6" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn: '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">' +
+        '<circle cx="11" cy="11" r="10" fill="currentColor" opacity=".14"/>' +
+        '<path d="M11 5.8v6.3" fill="none" stroke="currentColor" ' +
+        'stroke-width="2.2" stroke-linecap="round"/>' +
+        '<circle cx="11" cy="15.6" r="1.4" fill="currentColor"/></svg>'
+};
+
+const normalize = (s) => String(s || "").toLowerCase().replace(/ё/g, "е").trim();
+
+/** Ответ → список слов: без знаков препинания, в нижнем регистре, ё → е. */
+function tokenize(text) {
+  return normalize(text).replace(/[^a-zа-я0-9]+/g, " ").trim().split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Термин — это либо основа слова (совпадение по началу: «выпая» → «выпаять»),
+ * либо фраза из основ по порядку: ["не", "следу"] → «не следует».
+ */
+function termMatches(tokens, term) {
+  if (typeof term === "string") {
+    return tokens.some((t) => t.startsWith(term));
+  }
+  for (let i = 0; i < tokens.length; i++) {
+    if (!tokens[i].startsWith(term[0])) continue;
+    let pos = i;
+    let ok = true;
+    for (let k = 1; k < term.length; k++) {
+      let found = -1;
+      for (let j = pos + 1; j <= Math.min(pos + 3, tokens.length - 1); j++) {
+        if (tokens[j].startsWith(term[k])) { found = j; break; }
+      }
+      if (found === -1) { ok = false; break; }
+      pos = found;
+    }
+    if (ok) return true;
+  }
+  return false;
+}
+
+/**
+ * Оценка ответа по смысловым маркерам.
+ * Достаточно назвать одну верную мысль — формулировка и полнота не важны.
+ */
+function evaluateAnswer(text, round) {
+  const tokens = tokenize(text);
+  const concepts = round.concepts || [];
+  const covered = [];
+  const missing = [];
+
+  if (!tokens.length) {
+    return { ok: false, covered, missing: concepts.map((c) => c.title) };
+  }
+  concepts.forEach((c) => {
+    (c.terms.some((t) => termMatches(tokens, t)) ? covered : missing).push(c.title);
+  });
+  return { ok: covered.length >= (round.minCovered || 1), covered, missing };
+}
+
+/** #RRGGBB + прозрачность → rgba() для мягких подложек. */
+function withAlpha(hex, alpha) {
+  const h = hex.replace("#", "");
+  const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+function showScreen(id) {
+  el.screens.forEach((s) => { s.hidden = s.id !== id; });
+  document.getElementById("progress").hidden = id === "screen-start";
+}
+
+/* =====================================================================
+   4. ОТРИСОВКА
+   ===================================================================== */
+function paintProgress() {
+  ROUNDS.forEach((r, i) => {
+    const seg = el.segs[i];
+    if (!seg) return;
+    const color = ASPECTS[r.aspect].color;
+    seg.style.background = i < state.index ? color : (i === state.index ? withAlpha(color, 0.35) : "var(--line)");
+  });
+}
+
+function renderRound() {
+  const r = ROUNDS[state.index];
+  const a = ASPECTS[r.aspect];
+
+  el.roundCount.textContent = `Раунд ${state.index + 1} из ${ROUNDS.length}`;
+  el.topic.textContent = r.topic;
+  el.chip.textContent = a.label;
+  el.chip.style.setProperty("--chip-fg", a.color);
+  el.chip.style.setProperty("--chip-bg", withAlpha(a.color, 0.16));
+
+  el.opponentText.textContent = r.opponentText;
+
+  if (r.scheme) {
+    el.schemeImg.src = r.scheme.src;
+    el.schemeImg.alt = r.scheme.alt;
+    el.schemeCap.textContent = r.scheme.caption;
+    el.scheme.hidden = false;
+  } else {
+    el.scheme.hidden = true;
+    el.schemeImg.removeAttribute("src");
+  }
+
+  el.opponentMsg.style.animation = "none";
+  void el.opponentMsg.offsetWidth;          // перезапуск анимации появления
+  el.opponentMsg.style.animation = "";
+
+  el.answer.value = "";
+  el.answer.disabled = false;
+  updateCounter();
+  updateSendState();
+
+  el.feedbackZone.hidden = true;
+  el.answerZone.hidden = false;
+
+  paintProgress();
+}
+
+function updateCounter() {
+  el.charCount.textContent = `${el.answer.value.length} / 600`;
+}
+
+function updateSendState() {
+  el.sendBtn.disabled = el.answer.value.trim().length === 0;
+}
+
+/* =====================================================================
+   5. ЛОГИКА РАУНДА
+   ===================================================================== */
+function submitAnswer() {
+  const r = ROUNDS[state.index];
+  const verdict = evaluateAnswer(el.answer.value, r);
+  const correct = verdict.ok;
+
+  if (typeof state.firstTry[state.index] === "undefined") {
+    state.firstTry[state.index] = correct;  // фиксируем результат первой попытки
+  }
+
+  el.answerZone.hidden = true;
+  el.feedbackZone.hidden = false;
+
+  if (correct) {
+    const a = ASPECTS[r.aspect];
+    el.statusBox.className = "status status--ok";
+    el.statusIcon.innerHTML = ICONS.ok;
+    el.statusText.textContent = "Верно!";
+
+    el.img.src = `images/${r.aspect}.jpg`;
+    el.img.alt = a.alt;
+    el.figure.hidden = false;
+
+    el.explainText.textContent = r.successText;
+    if (verdict.missing.length) {
+      el.explainMore.textContent = "Можно было добавить: " + verdict.missing.slice(0, 2).join(" · ");
+      el.explainMore.hidden = false;
+    } else {
+      el.explainMore.hidden = true;
+    }
+    el.explainBox.hidden = false;
+    el.hintBox.hidden = true;
+
+    const last = state.index === ROUNDS.length - 1;
+    el.nextBtn.textContent = last ? "Показать итоги" : "Следующий раунд";
+    el.nextBtn.className = "btn btn--teal";
+    el.nextBtn.focus({ preventScroll: true });
+  } else {
+    el.statusBox.className = "status status--warn";
+    el.statusIcon.innerHTML = ICONS.warn;
+    el.statusText.textContent = "Пока не совсем верно";
+
+    el.figure.hidden = true;
+    el.explainBox.hidden = true;
+
+    el.hintText.textContent = r.hint;
+    el.hintBox.hidden = false;
+
+    el.nextBtn.textContent = "Попробовать снова";
+    el.nextBtn.className = "btn btn--dark";
+    el.nextBtn.focus({ preventScroll: true });
+  }
+
+  el.statusBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function nextStep() {
+  const correct = el.statusBox.classList.contains("status--ok");
+  if (!correct) { retry(); return; }
+
+  if (state.index === ROUNDS.length - 1) {
+    renderFinish();
+    showScreen("screen-finish");
+    return;
+  }
+  state.index += 1;
+  renderRound();
+  el.answer.focus({ preventScroll: true });
+}
+
+function retry() {
+  el.answer.value = "";
+  el.answer.disabled = false;
+  updateCounter();
+  updateSendState();
+  el.feedbackZone.hidden = true;
+  el.answerZone.hidden = false;
+  el.answer.focus({ preventScroll: true });
+}
+
+function renderFinish() {
+  const total = ROUNDS.length;
+  const firstTryCount = state.firstTry.filter(Boolean).length;
+
+  el.scoreValue.textContent = String(total);
+  document.getElementById("scoreTotal").textContent = String(total);
+
+  el.metrics.innerHTML = "";
+  const byAspect = {};
+  ROUNDS.forEach((r, i) => {
+    const rec = byAspect[r.aspect] || (byAspect[r.aspect] = { total: 0, first: 0 });
+    rec.total += 1;
+    if (state.firstTry[i]) rec.first += 1;
+  });
+  Object.keys(byAspect).forEach((key) => {
+    const a = ASPECTS[key];
+    const rec = byAspect[key];
+    const item = document.createElement("span");
+    item.className = "metric";
+    item.style.setProperty("--dot", a.color);
+    item.innerHTML = `<span class="dot"></span>${a.label} — <b>${rec.first} из ${rec.total}</b> с первого раза`;
+    el.metrics.appendChild(item);
+  });
+
+  document.getElementById("firstTryCap").textContent =
+    `С первого раза: ${firstTryCount} из ${total}`;
+
+  el.segs.forEach((s, i) => { s.style.background = ASPECTS[ROUNDS[i].aspect].color; });
+}
+
+function restart() {
+  state.index = 0;
+  state.firstTry = [];
+  el.feedbackZone.hidden = true;
+  el.answerZone.hidden = false;
+  renderRound();
+  showScreen("screen-start");
+}
+
+/* =====================================================================
+   6. СОБЫТИЯ
+   ===================================================================== */
+el.startBtn.addEventListener("click", () => {
+  state.index = 0;
+  state.firstTry = [];
+  renderRound();
+  showScreen("screen-debate");
+  el.answer.focus({ preventScroll: true });
+});
+
+el.restartBtn.addEventListener("click", restart);
+
+el.answer.addEventListener("input", () => {
+  updateCounter();
+  updateSendState();
+});
+
+el.answer.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    if (!el.sendBtn.disabled) submitAnswer();
+  }
+});
+
+el.sendBtn.addEventListener("click", submitAnswer);
+el.nextBtn.addEventListener("click", nextStep);
+
+/* увеличение схемы */
+function openZoom() {
+  if (!el.schemeImg.getAttribute("src")) return;
+  el.zoomImg.src = el.schemeImg.src;
+  el.zoomImg.alt = el.schemeImg.alt;
+  el.zoomBox.classList.add("is-open");
+  el.zoomBox.setAttribute("aria-hidden", "false");
+  el.zoomClose.focus({ preventScroll: true });
+}
+function closeZoom() {
+  el.zoomBox.classList.remove("is-open");
+  el.zoomBox.setAttribute("aria-hidden", "true");
+  el.zoomBtn.focus({ preventScroll: true });
+}
+el.zoomBtn.addEventListener("click", openZoom);
+el.zoomClose.addEventListener("click", closeZoom);
+el.zoomBox.addEventListener("click", (e) => { if (e.target === el.zoomBox) closeZoom(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeZoom(); });
+
+/* стартовое состояние */
+el.statusIcon.innerHTML = ICONS.ok;
+renderRound();
+showScreen("screen-start");
+</script>
+</body>
+</html>
